@@ -3,7 +3,8 @@
 Registers the 39 open-source PMPrompt skills (from
 github.com/pmprompt/claude-plugin-product-management) as read-only plugin
 skills named pmprompt:<skill>, three read-only lookup tools, and a /pmprompt
-slash command. Everything is local: no network calls, no API keys, no writes.
+slash command. Everything is local: no network calls, no API keys, and no
+files written by the plugin itself.
 """
 
 from __future__ import annotations

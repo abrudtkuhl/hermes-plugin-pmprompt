@@ -6,6 +6,7 @@ and then use Hermes's own skill_view to read a bundled skill.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -16,9 +17,23 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.conftest import ROOT
+from tests.conftest import ROOT, RecordingContext, load_plugin_package
 
-HERMES_REPO = Path(os.environ.get("HERMES_AGENT_REPO", "/workspace/hermes-ref/hermes-agent"))
+
+def _hermes_repo() -> Path | None:
+    env = os.environ.get("HERMES_AGENT_REPO")
+    if env:
+        return Path(env)
+    try:
+        spec = importlib.util.find_spec("hermes_cli")
+    except (ImportError, ValueError):
+        return None
+    locations = list(spec.submodule_search_locations or []) if spec else []
+    return Path(locations[0]).parent if locations else None
+
+
+HERMES_REPO = _hermes_repo()
+HERMES_AVAILABLE = bool(HERMES_REPO and HERMES_REPO.is_dir())
 
 
 @pytest.fixture
@@ -66,28 +81,41 @@ def test_registered_tool_handler_runs_through_registry(installed):
 
 def test_manifest_declares_exactly_the_registered_tools():
     manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text())
-    assert set(manifest["provides_tools"]) == {
-        "pmprompt_list_skills", "pmprompt_search_skills", "pmprompt_get_skill"}
+    plugin = load_plugin_package()
+    ctx = RecordingContext()
+    plugin.register(ctx)
+    assert set(manifest["provides_tools"]) == set(ctx.tools)
     assert manifest["name"] == "pmprompt"
+    for name, entry in ctx.tools.items():
+        assert entry["schema"]["name"] == name
 
 
 def _hermes_cli(*args):
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(HERMES_REPO)
+    existing = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = os.pathsep.join(
+        part for part in [str(HERMES_REPO) if HERMES_REPO else "", existing or ""] if part
+    )
     return subprocess.run(
         [sys.executable, "-m", "hermes_cli.main", "plugins", *args],
-        cwd=HERMES_REPO, env=env, capture_output=True, text=True, timeout=300,
+        cwd=HERMES_REPO or ROOT, env=env, capture_output=True, text=True, timeout=300,
     )
 
 
-@pytest.mark.skipif(not HERMES_REPO.is_dir(), reason="hermes-agent checkout not found")
+@pytest.mark.skipif(
+    not HERMES_AVAILABLE,
+    reason="no Hermes Agent checkout on PYTHONPATH; set HERMES_AGENT_REPO=/path/to/hermes-agent",
+)
 def test_hermes_plugins_validate_passes():
     proc = _hermes_cli("validate", str(ROOT))
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "Validation passed" in proc.stdout
 
 
-@pytest.mark.skipif(not HERMES_REPO.is_dir(), reason="hermes-agent checkout not found")
+@pytest.mark.skipif(
+    not HERMES_AVAILABLE,
+    reason="no Hermes Agent checkout on PYTHONPATH; set HERMES_AGENT_REPO=/path/to/hermes-agent",
+)
 def test_hermes_plugins_doctor_passes():
     proc = _hermes_cli("doctor", str(ROOT), "--ci")
     assert proc.returncode == 0, proc.stdout + proc.stderr

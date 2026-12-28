@@ -9,9 +9,12 @@ product management plugin:
   release:    0.8.1
   license:    MIT (see LICENSE and NOTICE)
 
-CONNECTORS.md and NOTICE are copied from the same commit. NOTICE records the
-skills adapted from David Turner's product-skills (MIT, Copyright (c) 2025
-David Turner).
+NOTICE is copied from the same commit. NOTICE records the skills adapted from
+David Turner's product-skills (MIT, Copyright (c) 2025 David Turner).
+CONNECTORS.md is adapted from the same commit: the connector guidance is kept,
+but the references to a bundled `.mcp.json` are reworded because this plugin
+does not ship or configure MCP servers.
 
-To refresh, copy skills/, CONNECTORS.md and NOTICE from a newer release of that
-repository, update the commit above, and run the test suite.
+To refresh, copy skills/ and NOTICE from a newer release of that repository,
+re-apply the CONNECTORS.md note for this plugin, update the commit above, and
+run the test suite.

@@ -8,6 +8,7 @@ a hermes-agent checkout on PYTHONPATH (see README).
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -47,8 +48,11 @@ def _isolated_home(tmp_path, monkeypatch):
     return home
 
 
+_SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
 class RecordingContext:
-    """Stand-in for PluginContext that records what register() asks for."""
+    """Stand-in for PluginContext that validates and records what register() asks for."""
 
     def __init__(self):
         self.skills: dict[str, Path] = {}
@@ -56,13 +60,28 @@ class RecordingContext:
         self.commands: dict[str, dict] = {}
 
     def register_skill(self, name, path, description="", frontmatter=None):
+        assert isinstance(name, str) and _SKILL_NAME_RE.match(name), f"invalid skill name: {name!r}"
+        assert name not in self.skills, f"duplicate skill: {name}"
         assert isinstance(path, Path) and path.is_file()
         self.skills[name] = path
 
     def register_tool(self, name, toolset, schema, handler, **kwargs):
+        assert isinstance(name, str) and name, name
+        assert name not in self.tools, f"duplicate tool: {name}"
+        assert isinstance(toolset, str) and toolset, toolset
+        assert isinstance(schema, dict), schema
+        assert schema.get("name") == name, (name, schema.get("name"))
+        assert isinstance(schema.get("description"), str) and schema["description"]
+        params = schema.get("parameters")
+        assert isinstance(params, dict) and params.get("type") == "object", params
+        assert isinstance(params.get("properties"), dict), params
+        assert callable(handler)
         self.tools[name] = {"toolset": toolset, "schema": schema, "handler": handler}
 
     def register_command(self, name, handler, description="", args_hint="", **kwargs):
+        assert isinstance(name, str) and name, name
+        assert name not in self.commands, f"duplicate command: {name}"
+        assert callable(handler)
         self.commands[name] = {"handler": handler, "description": description}
 
 

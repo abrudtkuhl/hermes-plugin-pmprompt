@@ -12,7 +12,7 @@ author: PMPrompt (Andy Brudtkuhl)
 license: MIT
 homepage: https://pmprompt.com
 tags: [product-management, skills, prd, roadmap, discovery, prioritization, shape-up]
-requires_hermes: ">=0.21.5"
+requires_hermes: ">=0.21.7"
 provides_tools:
   - pmprompt_list_skills
   - pmprompt_search_skills

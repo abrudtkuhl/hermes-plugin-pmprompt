@@ -53,6 +53,8 @@ SEARCH_SKILLS = {
                 "type": "integer",
                 "description": "Maximum matches to return (1 to 20, default 5).",
                 "default": 5,
+                "minimum": 1,
+                "maximum": 20,
             },
         },
         "required": ["query"],
@@ -64,7 +66,8 @@ GET_SKILL = {
     "description": (
         "Load a bundled PMPrompt skill's full instructions, or one of its reference files such as "
         "a template or worked example. Accepts a bare name (prd-writer) or namespaced name "
-        "(pmprompt:prd-writer). Prefer this when you also want the template or example; "
+        "(pmprompt:prd-writer). Pass reference='CONNECTORS.md' for how the skills use optional "
+        "connectors. Prefer this when you also want the template or example; "
         "skill_view('pmprompt:<skill>') loads the same SKILL.md. Reads local files only."
     ),
     "parameters": {
@@ -78,7 +81,8 @@ GET_SKILL = {
                 "type": "string",
                 "description": (
                     "Optional reference file inside the skill, e.g. 'template.md' or "
-                    "'example.md'. Omit to get the SKILL.md instructions."
+                    "'example.md'. Use 'CONNECTORS.md' for connector guidance. Omit to get "
+                    "the SKILL.md instructions."
                 ),
             },
         },
@@ -105,11 +109,21 @@ def _summary(skill: library.Skill) -> dict:
     }
 
 
+def _parse_limit(raw: Any) -> int:
+    if raw is None:
+        return 5
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise ValueError("limit must be an integer between 1 and 20.")
+    if not 1 <= raw <= 20:
+        raise ValueError("limit must be between 1 and 20.")
+    return raw
+
+
 def list_skills(args: dict, **_: Any) -> str:
     try:
         args = args or {}
         category = args.get("category") or None
-        if category and str(category).strip().lower().replace(" ", "-").replace("_", "-") not in library.CATEGORIES:
+        if category and library.normalize_category(category) not in library.CATEGORIES:
             return _err(f"Unknown category {category!r}.", categories=list(library.CATEGORIES))
         skills = library.list_skills(category)
         grouped: dict[str, list[dict]] = {}
@@ -127,9 +141,9 @@ def search_skills(args: dict, **_: Any) -> str:
         if not query:
             return _err("query is required. Describe the PM task, e.g. 'write a PRD'.")
         try:
-            limit = int(args.get("limit") or 5)
-        except (TypeError, ValueError):
-            limit = 5
+            limit = _parse_limit(args.get("limit"))
+        except ValueError as exc:
+            return _err(str(exc))
         matches = library.search_skills(query, limit)
         if not matches:
             return _ok({
@@ -159,34 +173,40 @@ def get_skill(args: dict, **_: Any) -> str:
             return _err(f"No bundled PMPrompt skill named {name!r}.", did_you_mean=close)
         reference = args.get("reference") or None
         try:
-            label, text = library.read_skill(skill, str(reference) if reference else None)
+            label, text, truncated = library.read_skill(skill, str(reference) if reference else None)
         except FileNotFoundError as exc:
             return _err(str(exc), references=list(skill.references))
-        return _ok({**_summary(skill), "file": label, "content": text})
+        payload = {**_summary(skill), "file": label, "content": text}
+        if truncated:
+            payload["truncated"] = True
+        return _ok(payload)
     except Exception as exc:
         return _err(f"Could not load PMPrompt skill: {exc}")
 
 
 def command_pmprompt(raw_args: str) -> str:
     """/pmprompt [category | search words]: browse or search the bundled PM skills."""
-    raw = (raw_args or "").strip()
-    if raw.lower() in ("help", "-h", "--help"):
-        return ("Usage: /pmprompt [category] or /pmprompt <search words>. "
-                "Categories: " + ", ".join(library.CATEGORIES))
-    key = raw.lower().replace(" ", "-")
-    if not raw or key in library.CATEGORIES:
-        skills = library.list_skills(key if raw else None)
-        lines = [f"PMPrompt skills ({len(skills)}):"]
-        current = None
-        for s in skills:
-            if s.category != current:
-                current = s.category
-                lines.append(f"[{current}]")
-            lines.append(f"  {s.qualified_name}: {s.description}")
-        return "\n".join(lines)
-    matches = library.search_skills(raw, 5)
-    if not matches:
-        return f"No PMPrompt skill matched {raw!r}. Try /pmprompt to list them all."
-    return "\n".join([f"PMPrompt matches for {raw!r}:"] + [
-        f"  {s.qualified_name}: {s.description}" for s, _ in matches
-    ])
+    try:
+        raw = (raw_args or "").strip()
+        if raw.lower() in ("help", "-h", "--help"):
+            return ("Usage: /pmprompt [category] or /pmprompt <search words>. "
+                    "Categories: " + ", ".join(library.CATEGORIES))
+        key = library.normalize_category(raw.strip("\"'"))
+        if not raw or key in library.CATEGORIES:
+            skills = library.list_skills(key if raw else None)
+            lines = [f"PMPrompt skills ({len(skills)}):"]
+            current = None
+            for s in skills:
+                if s.category != current:
+                    current = s.category
+                    lines.append(f"[{current}]")
+                lines.append(f"  {s.qualified_name}: {s.description}")
+            return "\n".join(lines)
+        matches = library.search_skills(raw, 5)
+        if not matches:
+            return f"No PMPrompt skill matched {raw!r}. Try /pmprompt to list them all."
+        return "\n".join([f"PMPrompt matches for {raw!r}:"] + [
+            f"  {s.qualified_name}: {s.description}" for s, _ in matches
+        ])
+    except Exception as exc:  # slash commands return text, never raise into the host
+        return f"PMPrompt error: {exc}"

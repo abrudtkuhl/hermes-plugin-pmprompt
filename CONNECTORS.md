@@ -1,8 +1,10 @@
 # Connectors
 
+> Note for this Hermes plugin: this file is adapted from the upstream PMPrompt repository. This plugin does not bundle or configure an `.mcp.json`, and it installs no connectors or MCP servers. Connectors are optional; configure any you want in Hermes itself. You can read this file through the plugin tool with `pmprompt_get_skill(name="pm-navigator", reference="CONNECTORS.md")`.
+
 PM Prompt skills work without any connected tools. When a tool is connected, skills can pull real context and propose updates instead of asking you to paste everything.
 
-This file is tool-agnostic. Skills refer to a tool category with a placeholder such as `~~project tracker`; any MCP server or connector in that category works. The optional `.mcp.json` in this repository pre-configures several popular remote MCP servers, but you can connect different ones or none at all.
+This file is tool-agnostic. Skills refer to a tool category with a placeholder such as `~~project tracker`; any MCP server or connector in that category works. The upstream PMPrompt repository ships an optional `.mcp.json` that pre-configures several popular remote MCP servers, but this plugin does not include or install it. You can connect different ones or none at all.
 
 ## How skills use connectors
 
@@ -27,13 +29,9 @@ This file is tool-agnostic. Skills refer to a tool category with a placeholder s
 | Chat | `~~chat` | Slack | Microsoft Teams |
 | Competitive intelligence | `~~competitive intelligence` | Similarweb | Crayon, Klue, Semrush, Ahrefs |
 
-## What `.mcp.json` configures
+## Connectors in this plugin
 
-`.mcp.json` lists remote HTTP MCP servers for the categories above. Availability and authentication depend on your plan and the vendor:
-
-- Claude Code and Cowork discover the servers from `.mcp.json` and prompt you to authenticate when a skill or you first use one.
-- ChatGPT and Codex users can use the equivalent apps/connectors available in their workspace; the skills still work when those connectors are enabled.
-- You can edit or remove entries in `.mcp.json`. Nothing in the plugin requires a specific vendor.
+This Hermes plugin bundles no `.mcp.json` and configures no connectors. In upstream PMPrompt, the optional `.mcp.json` lists remote HTTP MCP servers for the categories above; clients that support a project `.mcp.json` (such as Claude Code) can discover those servers from the upstream file. Availability and authentication depend on your plan and the vendor. In Hermes, configure any MCP servers you want in Hermes itself; nothing in the plugin requires a specific vendor, and the skills still work with no connectors at all.
 
 ## Permissions and privacy
 
