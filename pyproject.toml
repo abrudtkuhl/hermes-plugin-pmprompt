@@ -1,0 +1,20 @@
+# No [build-system]: Hermes loads the plugin from its folder (relative imports only), and its
+# plugin manager keeps a buildable project's name in one uv workspace, so a buildable plugin
+# cannot be enabled in two profiles served by the same gateway.
+[project]
+name = "hermes-pmprompt"
+version = "0.1.0"
+description = "PMPrompt product management skills and lookup tools for Hermes Agent"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "PMPrompt (Andy Brudtkuhl)" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Homepage = "https://pmprompt.com"
+Skills = "https://github.com/pmprompt/claude-plugin-product-management"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

@@ -1,0 +1,20 @@
+name: pmprompt
+label: PMPrompt
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+description: >-
+  39 open-source product management skills from PMPrompt (pmprompt.com): PRDs, spec review,
+  Shape Up, shaping, Opportunity Solution Trees, Jobs-to-be-Done, OKRs, roadmaps, RICE
+  prioritization, positioning, experiments, metrics, launch plans and stakeholder updates.
+  Adds three read-only lookup tools (list, search, load) and a /pmprompt command.
+author: PMPrompt (Andy Brudtkuhl)
+license: MIT
+homepage: https://pmprompt.com
+tags: [product-management, skills, prd, roadmap, discovery, prioritization, shape-up]
+requires_hermes: ">=0.21.5"
+provides_tools:
+  - pmprompt_list_skills
+  - pmprompt_search_skills
+  - pmprompt_get_skill
+provides_hooks: []
